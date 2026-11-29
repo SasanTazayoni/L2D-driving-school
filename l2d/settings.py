@@ -154,7 +154,6 @@ CONTENT_SECURITY_POLICY = {
     "connect-src": ["'self'"],
     # Site forms, plus the contact form, which posts to Formspree
     "form-action": ["'self'", "https://formspree.io"],
-    "frame-ancestors": ["'none'"],
     "base-uri": ["'self'"],
     "object-src": ["'none'"],
 }
@@ -169,7 +168,6 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
 ]
 
