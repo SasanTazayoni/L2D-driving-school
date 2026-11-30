@@ -6,10 +6,15 @@ from allauth.account.forms import SignupForm
 class CustomSignupForm(SignupForm):
     """
     Adds a required first name to allauth's signup form. allauth itself
-    checks (case-insensitively) that the username and email are unique,
-    and that an email is given (see ACCOUNT_SIGNUP_FIELDS in settings).
+    checks (case-insensitively) that the username and email are unique.
+    Email is also required by ACCOUNT_SIGNUP_FIELDS in settings; it is set
+    here too so it stays required on allauth versions without that setting.
     """
     first_name = forms.CharField(label="Name", max_length=40)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].required = True
 
 
 class UserProfileForm(forms.ModelForm):
