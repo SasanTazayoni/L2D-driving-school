@@ -1821,3 +1821,9 @@ footer i {
     position: relative;
     -webkit-overflow-scrolling: touch;
 }
+
+.terms-updated {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+}

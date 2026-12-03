@@ -1,3 +1,4 @@
+from unittest import mock
 from django.test import TestCase, RequestFactory
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -362,3 +363,58 @@ class UserProfileStrTest(TestCase):
     def test_falls_back_to_username_without_first_name(self):
         user = User.objects.create_user('nofirstname', 'n@example.com', 'pw')
         self.assertEqual(str(user.profile), 'nofirstname')
+
+
+@mock.patch('profiles.signals.cloudinary.uploader.destroy')
+class ProfilePictureCloudinaryCleanupTest(TestCase):
+    """
+    Pictures are deleted from Cloudinary when removed, replaced or when
+    the account is deleted (the Privacy Policy promises this).
+    """
+    def setUp(self):
+        self.user = User.objects.create_user(
+            'pic', 'pic@example.com', 'password', first_name='Pic'
+        )
+        self.profile = self.user.profile
+        self.profile.profile_picture = 'old_picture'
+        self.profile.save()
+
+    def _destroyed_ids(self, destroy):
+        return [c.args[0] for c in destroy.call_args_list]
+
+    def test_deleting_account_deletes_picture(self, destroy):
+        self.client.login(username='pic', password='password')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('delete_profile'))
+        self.assertEqual(self._destroyed_ids(destroy), ['old_picture'])
+
+    def test_removing_picture_deletes_it(self, destroy):
+        self.client.login(username='pic', password='password')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                reverse('edit_profile'),
+                {'first_name': 'Pic', 'remove_picture': 'on'},
+            )
+        self.assertEqual(self._destroyed_ids(destroy), ['old_picture'])
+
+    def test_replacing_picture_deletes_old_one(self, destroy):
+        self.profile.refresh_from_db()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.profile.profile_picture = 'new_picture'
+            self.profile.save()
+        self.assertEqual(self._destroyed_ids(destroy), ['old_picture'])
+
+    def test_saving_without_changing_picture_keeps_it(self, destroy):
+        self.client.login(username='pic', password='password')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('edit_profile'), {'first_name': 'Pic'})
+        destroy.assert_not_called()
+
+    def test_cloudinary_error_does_not_break_account_deletion(self, destroy):
+        destroy.side_effect = Exception('Cloudinary is down')
+        self.client.login(username='pic', password='password')
+        with self.assertLogs('profiles.signals', level='ERROR'):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(reverse('delete_profile'))
+        self.assertRedirects(response, reverse('home'))
+        self.assertFalse(User.objects.filter(username='pic').exists())

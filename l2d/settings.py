@@ -106,6 +106,10 @@ LOGIN_URL = 'account_login'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 ACCOUNT_LOGOUT_ON_GET = False
+# Log users out when the browser closes, including straight after signup
+# (allauth already does this for normal logins). The Cookie Policy relies
+# on this: it lists sessionid as lasting only until the browser is closed.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 # Username, email and both password fields are all required at signup
 # (replaces ACCOUNT_USERNAME_REQUIRED / ACCOUNT_EMAIL_REQUIRED, deprecated
 # in django-allauth 65).
