@@ -180,6 +180,40 @@ class EditCommentViewTest(TestCase):
         self.comment.refresh_from_db()
         self.assertEqual(self.comment.content, 'Updated comment')
 
+    def test_edit_comment_unchanged_post(self):
+        """
+        Submitting the comment unchanged redirects with a 'no changes' message.
+        """
+        self.client.login(username='fakeuser', password='password')
+        url = reverse(
+            'edit_comment',
+            kwargs={'review_id': self.review_id, 'comment_id': self.comment_id}
+        )
+        response = self.client.post(url, {'content': 'Test comment'}, follow=True)
+        self.assertRedirects(response, reverse('review_detail', args=[self.review_id]))
+        messages = [str(m) for m in response.context['messages']]
+        self.assertIn('No changes were made.', messages)
+        self.assertNotIn('Comment updated.', messages)
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.content, 'Test comment')
+
+    def test_edit_comment_get_shows_prefilled_form(self):
+        """
+        GETting the edit view renders the form pre-filled with the comment.
+        """
+        self.client.login(username='fakeuser', password='password')
+        url = reverse(
+            'edit_comment',
+            kwargs={'review_id': self.review_id, 'comment_id': self.comment_id}
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'reviews/review_detail.html')
+        form = response.context['comment_form']
+        self.assertIsInstance(form, CommentForm)
+        self.assertEqual(form.instance, self.comment)
+        self.assertEqual(form.initial['content'], 'Test comment')
+
     def test_edit_comment_invalid_post(self):
         """
         Test editing a comment with invalid (empty) data does not save and returns 200.
