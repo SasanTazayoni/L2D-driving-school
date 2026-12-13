@@ -1,7 +1,7 @@
 asgiref==3.13.0
 cloudinary==1.36.0
 dj-database-url==3.1.2
-Django==5.2.19
+Django==5.2.20
 django-allauth==65.23.0
 django-summernote==0.8.20.0
 gunicorn==27.0.1
